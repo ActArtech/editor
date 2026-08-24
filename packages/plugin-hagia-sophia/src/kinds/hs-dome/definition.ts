@@ -40,6 +40,8 @@ export const hsDomeDefinition: HsDomeDefinition = {
     windowWidth: 0.9,
     windowHeight: 2.4,
     oculusRadius: 0,
+    sectorStart: 0,
+    sectorAngle: Math.PI * 2,
   }),
 
   capabilities: {
@@ -54,19 +56,18 @@ export const hsDomeDefinition: HsDomeDefinition = {
 
   geometry: (node) => buildDomeGeometry(node),
   geometryKey: (n) =>
-    `${n.radius}|${n.riseRatio}|${n.shellThickness}|${n.drumHeight}|${n.drumRadius}|${n.windowCount}|${n.windowWidth}|${n.windowHeight}|${n.oculusRadius}`,
+    `${n.radius}|${n.riseRatio}|${n.shellThickness}|${n.drumHeight}|${n.drumRadius}|${n.windowCount}|${n.windowWidth}|${n.windowHeight}|${n.oculusRadius}|${n.sectorStart}|${n.sectorAngle}`,
   floorplan: buildDomeFloorplan,
 
   presentation: {
     label: 'HS Dome',
-    description:
-      'Parametric dome on drum — lathe shell, window recesses, optional oculus.',
+    description: 'Parametric dome on drum — lathe shell, window recesses, optional oculus.',
     icon: { kind: 'iconify', name: 'lucide:circle-dot' },
     paletteSection: 'structure',
   },
 
   mcp: {
     description:
-      'Parametric dome: radius, riseRatio, drum, windowCount recesses (no CSG), optional oculus. Base at y=0.',
+      'Parametric dome: radius, riseRatio, drum, windowCount recesses (no CSG), optional oculus, sectorStart/sectorAngle for half-domes. Base at y=0.',
   },
 }

@@ -1,6 +1,8 @@
 import {
   AISLE_COLUMN_COUNT_PER_ROW,
+  ARCADE_ARCH_CONSTANTS,
   ARCADE_COLUMNS_PER_ROW,
+  CENTRAL_SQUARE_SIDE_M,
   DEFAULT_LAYOUT_PARAMS,
   GALLERY_CONSTANTS,
   type HsColumnVariant,
@@ -12,6 +14,15 @@ export type LayoutColumn = {
   variant: HsColumnVariant
   x: number
   z: number
+}
+
+/** Plan placement for a masonry arch (Y is applied by the generator). */
+export type LayoutArch = {
+  key: string
+  x: number
+  z: number
+  span: number
+  rotationY: number
 }
 
 /** Documentary ground-floor support count (RESEARCH §1). */
@@ -192,4 +203,58 @@ export function solveGalleryLayout(params?: Partial<LayoutParams>): LayoutColumn
 
   columns.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
   return columns
+}
+
+/**
+ * Ground nave arcade bays: aisle-pillar / 4 columns / aisle-pillar along Z
+ * at each arcade X. 5 bays per side, span along Z so rotationY = π/2.
+ * RESEARCH §3 — bay count from 4 columns → 5 bays over NAVE_LENGTH.
+ */
+export function solveNaveArcadeBays(params?: Partial<LayoutParams>): LayoutArch[] {
+  const p: LayoutParams = { ...DEFAULT_LAYOUT_PARAMS, ...params }
+  const arcadeX = p.naveSpan / 2
+  const halfLength = p.naveLength / 2
+  const bays = ARCADE_ARCH_CONSTANTS.BAYS_PER_ROW
+  const baySpacing = p.naveLength / bays
+  const supportZ: number[] = [-halfLength]
+  for (let i = 0; i < ARCADE_COLUMNS_PER_ROW; i++) {
+    supportZ.push((i - 1.5) * baySpacing)
+  }
+  supportZ.push(halfLength)
+
+  const arches: LayoutArch[] = []
+  for (const side of [-1, 1] as const) {
+    const sideKey = side < 0 ? 'n' : 'p'
+    for (let b = 0; b < supportZ.length - 1; b++) {
+      const z0 = supportZ[b]!
+      const z1 = supportZ[b + 1]!
+      arches.push({
+        key: `nave_${sideKey}_b${pad2(b + 1)}`,
+        x: side * arcadeX,
+        z: (z0 + z1) / 2,
+        span: z1 - z0,
+        rotationY: Math.PI / 2,
+      })
+    }
+  }
+  arches.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  return arches
+}
+
+/**
+ * Four great arches on the pier-square edges.
+ * N/S (z = ±half) span along X (rotationY 0); E/W (x = ±half) span along Z.
+ * Pier keys treat +X as east and +Z as north — same convention here.
+ */
+export function solveGreatArches(): LayoutArch[] {
+  const half = CENTRAL_SQUARE_SIDE_M / 2
+  const span = CENTRAL_SQUARE_SIDE_M
+  const arches: LayoutArch[] = [
+    { key: 'great_n', x: 0, z: half, span, rotationY: 0 },
+    { key: 'great_s', x: 0, z: -half, span, rotationY: 0 },
+    { key: 'great_e', x: half, z: 0, span, rotationY: Math.PI / 2 },
+    { key: 'great_w', x: -half, z: 0, span, rotationY: Math.PI / 2 },
+  ]
+  arches.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  return arches
 }

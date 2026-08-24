@@ -22,28 +22,32 @@ export const hagiaSophiaPlugin: Plugin = {
 }
 
 export { hsColumnDefinition } from './definition'
-export { generateDomeAxis, generateGalleries, generateGroundFloor } from './generate'
 export type {
   DomeAxisNodeSpec,
   DomeAxisParams,
   GalleryParams,
   GeneratorParams,
 } from './generate'
-export { DOME_AXIS_CONSTANTS, GALLERY_CONSTANTS, GALLERY_FLOOR_H } from './math/constants'
-export { applyRefine, planRefine } from './refine'
-export type { RefineStore, SceneOps } from './refine'
-export { HsColumnNode, HsColumnVariantSchema } from './schema'
-
+export {
+  generateArcadeArches,
+  generateDomeAxis,
+  generateGalleries,
+  generateGreatArches,
+  generateGroundFloor,
+  generateSemiDomes,
+  generateVaults,
+} from './generate'
 export { hsArchDefinition } from './kinds/hs-arch/definition'
-export { HsArchNode, HsArchProfileTypeSchema } from './kinds/hs-arch/schema'
 export type { HsArchProfileType } from './kinds/hs-arch/schema'
-
+export { HsArchNode, HsArchProfileTypeSchema } from './kinds/hs-arch/schema'
 export { hsDomeDefinition } from './kinds/hs-dome/definition'
 export { HsDomeNode } from './kinds/hs-dome/schema'
-
 export { hsPendentiveDefinition } from './kinds/hs-pendentive/definition'
-export { HsPendentiveNode, HsPendentiveQuadrantSchema } from './kinds/hs-pendentive/schema'
 export type { HsPendentiveQuadrant } from './kinds/hs-pendentive/schema'
-
+export { HsPendentiveNode, HsPendentiveQuadrantSchema } from './kinds/hs-pendentive/schema'
 export { hsPierDefinition } from './kinds/hs-pier/definition'
 export { HsPierNode } from './kinds/hs-pier/schema'
+export { DOME_AXIS_CONSTANTS, GALLERY_CONSTANTS, GALLERY_FLOOR_H } from './math/constants'
+export type { RefineStore, SceneOps } from './refine'
+export { applyRefine, planRefine } from './refine'
+export { HsColumnNode, HsColumnVariantSchema } from './schema'

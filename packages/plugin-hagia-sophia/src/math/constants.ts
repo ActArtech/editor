@@ -130,6 +130,46 @@ export const GALLERY_CONSTANTS = {
 /** Alias for GALLERY_CONSTANTS.FLOOR_H — gallery column Y. */
 export const GALLERY_FLOOR_H = GALLERY_CONSTANTS.FLOOR_H
 
+/**
+ * Ground nave arcade arches (closes 4 columns → 5 bays).
+ * RESEARCH §3 — semicircular arcs, radius = half clear span.
+ * Springing sits on the nave-verde entablature line (shaft + capital).
+ */
+export const ARCADE_ARCH_CONSTANTS = {
+  BAYS_PER_ROW: 5,
+  /** Nave verde total height (8.53 + 1.83). */
+  SPRINGING_H: 10.36,
+  DEPTH: 1.2,
+  THICKNESS: 0.6,
+} as const
+
+/**
+ * Four great arches on the 31.2 m pier square (Phase 2 vaults).
+ * Span = square side; round profile so rise = span/2.
+ */
+export const GREAT_ARCH_CONSTANTS = {
+  SPAN: CENTRAL_SQUARE_SIDE_M,
+  RISE: CENTRAL_SQUARE_SIDE_M / 2,
+  SPRINGING_H: PIER_SPRINGING_HEIGHT_M,
+  DEPTH: 2.4,
+  THICKNESS: 1.2,
+} as const
+
+/**
+ * East/west (apse/narthex) great semi-domes. RESEARCH §1 — same radius class
+ * as the main dome; they spring from the E/W great arches (not the pendentives).
+ * sectorStart = -π/2, sectorAngle = π → local +Z half (Three.js lathe phi).
+ */
+export const SEMI_DOME_CONSTANTS = {
+  RADIUS: DOME_AXIS_CONSTANTS.DOME_RADIUS,
+  SPRINGING_H: PIER_SPRINGING_HEIGHT_M,
+  SECTOR_START: -Math.PI / 2,
+  SECTOR_ANGLE: Math.PI,
+  RISE_RATIO: 0.5,
+  DRUM_HEIGHT: 1,
+  WINDOW_COUNT: 12,
+} as const
+
 /** THREE.LOD level distances (m): L0 detailed, L1 mid, L2 low. DESIGN §2. */
 export const LOD_DISTANCES = [0, 45, 110] as const
 

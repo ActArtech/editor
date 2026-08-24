@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildDomeProfile, windowAngle } from './geometry'
+import { buildDomeProfile, sectorWindowAngle, windowAngle } from './geometry'
 
 describe('buildDomeProfile', () => {
   test('first point is (radius, 0)', () => {
@@ -35,5 +35,25 @@ describe('windowAngle', () => {
     }
     // Full circle: last step back to 2π ≡ 0
     expect(angles[count - 1]! + step).toBeCloseTo(Math.PI * 2, 12)
+  })
+})
+
+describe('sectorWindowAngle', () => {
+  test('full sector matches windowAngle when start is 0', () => {
+    const count = 40
+    for (let i = 0; i < count; i++) {
+      expect(sectorWindowAngle(i, count, 0, Math.PI * 2)).toBeCloseTo(windowAngle(i, count), 12)
+    }
+  })
+
+  test('half sector keeps windows strictly inside the sweep', () => {
+    const start = -Math.PI / 2
+    const length = Math.PI
+    const count = 12
+    for (let i = 0; i < count; i++) {
+      const a = sectorWindowAngle(i, count, start, length)
+      expect(a).toBeGreaterThan(start)
+      expect(a).toBeLessThan(start + length)
+    }
   })
 })

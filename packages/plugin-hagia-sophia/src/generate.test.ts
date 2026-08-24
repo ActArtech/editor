@@ -1,16 +1,28 @@
 import { describe, expect, test } from 'bun:test'
-import { generateDomeAxis, generateGalleries, generateGroundFloor } from './generate'
 import {
-  DOME_AXIS_CONSTANTS,
-  GALLERY_CONSTANTS,
-  GALLERY_FLOOR_H,
-  NAVE_LENGTH_M,
-  NAVE_SPAN_M,
-} from './math/constants'
-import { HsColumnNode } from './schema'
+  generateArcadeArches,
+  generateDomeAxis,
+  generateGalleries,
+  generateGreatArches,
+  generateGroundFloor,
+  generateSemiDomes,
+  generateVaults,
+} from './generate'
+import { HsArchNode } from './kinds/hs-arch/schema'
 import { HsDomeNode } from './kinds/hs-dome/schema'
 import { HsPendentiveNode } from './kinds/hs-pendentive/schema'
 import { HsPierNode } from './kinds/hs-pier/schema'
+import {
+  ARCADE_ARCH_CONSTANTS,
+  DOME_AXIS_CONSTANTS,
+  GALLERY_CONSTANTS,
+  GALLERY_FLOOR_H,
+  GREAT_ARCH_CONSTANTS,
+  NAVE_LENGTH_M,
+  NAVE_SPAN_M,
+  SEMI_DOME_CONSTANTS,
+} from './math/constants'
+import { HsColumnNode } from './schema'
 
 describe('generateGroundFloor', () => {
   test('default call yields 40 specs', () => {
@@ -162,8 +174,12 @@ describe('generateGalleries', () => {
       (n) => Math.abs(Math.abs(n.position[0]) - arcadeX) < 1e-9 && n.id.includes('arcade'),
     )
     expect(arcade).toHaveLength(12)
-    const neg = arcade.filter((n) => n.position[0] < 0).sort((a, b) => a.position[2] - b.position[2])
-    const pos = arcade.filter((n) => n.position[0] > 0).sort((a, b) => a.position[2] - b.position[2])
+    const neg = arcade
+      .filter((n) => n.position[0] < 0)
+      .sort((a, b) => a.position[2] - b.position[2])
+    const pos = arcade
+      .filter((n) => n.position[0] > 0)
+      .sort((a, b) => a.position[2] - b.position[2])
     expect(neg).toHaveLength(GALLERY_CONSTANTS.ARCADE_COLUMNS_PER_ROW)
     expect(pos).toHaveLength(GALLERY_CONSTANTS.ARCADE_COLUMNS_PER_ROW)
     for (let i = 1; i < neg.length; i++) {
@@ -175,5 +191,80 @@ describe('generateGalleries', () => {
     const galleries = generateGalleries()
     expect(galleries.every((n) => n.variant === 'gallery_verde')).toBe(true)
     expect(galleries[0]!.shaftHeight).toBeLessThan(8.53)
+  })
+})
+
+describe('generateArcadeArches', () => {
+  test('default call yields 10 round arches at colonnade springing', () => {
+    const arches = generateArcadeArches()
+    expect(arches).toHaveLength(10)
+    for (const n of arches) {
+      expect(() => HsArchNode.parse(n)).not.toThrow()
+      expect(n.profileType).toBe('round')
+      expect(n.position[1]).toBe(ARCADE_ARCH_CONSTANTS.SPRINGING_H)
+      expect(n.rise).toBeCloseTo(n.span / 2, 12)
+      expect(n.id.startsWith('hs-arch_nave_')).toBe(true)
+    }
+  })
+
+  test('ids are unique and identical across two calls', () => {
+    const a = generateArcadeArches().map((n) => n.id)
+    const b = generateArcadeArches().map((n) => n.id)
+    expect(new Set(a).size).toBe(10)
+    expect(a).toEqual(b)
+  })
+})
+
+describe('generateGreatArches', () => {
+  test('four pier-square arches at springing 23.14 m', () => {
+    const arches = generateGreatArches()
+    expect(arches).toHaveLength(4)
+    expect(arches.map((n) => n.id).sort()).toEqual([
+      'hs-arch_great_e',
+      'hs-arch_great_n',
+      'hs-arch_great_s',
+      'hs-arch_great_w',
+    ])
+    for (const n of arches) {
+      expect(() => HsArchNode.parse(n)).not.toThrow()
+      expect(n.span).toBe(GREAT_ARCH_CONSTANTS.SPAN)
+      expect(n.rise).toBe(GREAT_ARCH_CONSTANTS.RISE)
+      expect(n.position[1]).toBe(GREAT_ARCH_CONSTANTS.SPRINGING_H)
+    }
+  })
+})
+
+describe('generateSemiDomes', () => {
+  test('apse and west half-domes on the pier-square E/W edges', () => {
+    const half = DOME_AXIS_CONSTANTS.PIER_SQUARE / 2
+    const domes = generateSemiDomes()
+    expect(domes).toHaveLength(2)
+    expect(domes.map((n) => n.id)).toEqual(['hs-dome_semi_apse', 'hs-dome_semi_west'])
+    for (const n of domes) {
+      expect(() => HsDomeNode.parse(n)).not.toThrow()
+      expect(n.sectorAngle).toBe(Math.PI)
+      expect(n.sectorAngle).toBe(SEMI_DOME_CONSTANTS.SECTOR_ANGLE)
+      expect(n.radius).toBe(SEMI_DOME_CONSTANTS.RADIUS)
+      expect(n.position[1]).toBe(SEMI_DOME_CONSTANTS.SPRINGING_H)
+    }
+    expect(domes[0]!.position[2]).toBeCloseTo(half, 12)
+    expect(domes[1]!.position[2]).toBeCloseTo(-half, 12)
+    expect(domes[1]!.rotation[1]).toBeCloseTo(Math.PI, 12)
+  })
+})
+
+describe('generateVaults', () => {
+  test('16 nodes: 10 arcade + 4 great + 2 semi-domes, unique ids', () => {
+    const vaults = generateVaults()
+    expect(vaults).toHaveLength(16)
+    const ids = vaults.map((n) => n.id)
+    expect(new Set(ids).size).toBe(16)
+    expect(vaults.filter((n) => n.id.startsWith('hs-arch_nave_'))).toHaveLength(10)
+    expect(vaults.filter((n) => n.id.startsWith('hs-arch_great_'))).toHaveLength(4)
+    expect(vaults.filter((n) => n.id.startsWith('hs-dome_semi_'))).toHaveLength(2)
+    expect(vaults.filter((n) => n.type === 'hagia-sophia:arch')).toHaveLength(14)
+    expect(vaults.filter((n) => n.type === 'hagia-sophia:dome')).toHaveLength(2)
+    const a = generateVaults().map((n) => n.id)
+    expect(a).toEqual(ids)
   })
 })

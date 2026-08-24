@@ -74,15 +74,39 @@ function windowMaterial(): MeshStandardMaterial {
   })
 }
 
+const FULL_TURN = Math.PI * 2
+
+export function isFullDomeSector(sectorAngle: number): boolean {
+  return sectorAngle >= FULL_TURN - 1e-9
+}
+
+/**
+ * Window azimuth. Full sector: same as windowAngle() (start + i·2π/count).
+ * Partial sector: inset (i+0.5)/count so recesses stay off the cut faces.
+ */
+export function sectorWindowAngle(
+  i: number,
+  count: number,
+  sectorStart: number,
+  sectorAngle: number,
+): number {
+  if (count <= 0) return sectorStart
+  if (isFullDomeSector(sectorAngle)) return sectorStart + windowAngle(i, count)
+  return sectorStart + ((i + 0.5) * sectorAngle) / count
+}
+
 function buildDomeShell(
   radius: number,
   riseRatio: number,
   segments: number,
   material: MeshStandardMaterial,
+  sectorStart: number,
+  sectorAngle: number,
 ): Mesh {
   const profile = buildDomeProfile(radius, riseRatio, segments)
   const vecs = profile.map((p) => new Vector2(p.x, p.y))
-  const mesh = new Mesh(new LatheGeometry(vecs, Math.max(12, segments * 2)), material)
+  const radial = Math.max(12, segments * 2)
+  const mesh = new Mesh(new LatheGeometry(vecs, radial, sectorStart, sectorAngle), material)
   mesh.name = 'hs-dome-shell'
   return mesh
 }
@@ -92,9 +116,20 @@ function buildDrum(
   drumHeight: number,
   radialSegs: number,
   material: MeshStandardMaterial,
+  sectorStart: number,
+  sectorAngle: number,
 ): Mesh {
   // Open-ended ring (no caps) sitting below dome base (y=0)
-  const geom = new CylinderGeometry(drumRadius, drumRadius, drumHeight, radialSegs, 1, true)
+  const geom = new CylinderGeometry(
+    drumRadius,
+    drumRadius,
+    drumHeight,
+    radialSegs,
+    1,
+    true,
+    sectorStart,
+    sectorAngle,
+  )
   const mesh = new Mesh(geom, material)
   mesh.name = 'hs-drum-ring'
   mesh.position.y = -drumHeight / 2
@@ -103,18 +138,25 @@ function buildDrum(
 
 function buildWindows(node: HsDomeNode, dark: MeshStandardMaterial): Mesh[] {
   const { windowCount, windowWidth, windowHeight, drumRadius, drumHeight } = node
-  if (windowCount <= 0) return []
+  if (windowCount <= 0 || drumHeight <= 0) return []
   const meshes: Mesh[] = []
   const y = -drumHeight * 0.45
   const recessDepth = Math.min(0.35, node.shellThickness * 0.4)
+  const full = isFullDomeSector(node.sectorAngle)
   for (let i = 0; i < windowCount; i++) {
-    const a = windowAngle(i, windowCount)
+    const a = sectorWindowAngle(i, windowCount, node.sectorStart, node.sectorAngle)
     const mesh = new Mesh(new BoxGeometry(windowWidth, windowHeight, recessDepth), dark)
     mesh.name = `hs-window-recess-${padWindowIndex(i, windowCount)}`
-    // Position on circumference, oriented outward
     const r = drumRadius - recessDepth * 0.5
-    mesh.position.set(Math.cos(a) * r, y, Math.sin(a) * r)
-    mesh.rotation.y = -a + Math.PI / 2
+    if (full) {
+      // Historical full-dome convention: θ=0 at +X (cos, sin).
+      mesh.position.set(Math.cos(a) * r, y, Math.sin(a) * r)
+      mesh.rotation.y = -a + Math.PI / 2
+    } else {
+      // Partial sweep follows lathe phi (θ=0 at +Z: sin, cos).
+      mesh.position.set(Math.sin(a) * r, y, Math.cos(a) * r)
+      mesh.rotation.y = a
+    }
     meshes.push(mesh)
   }
   return meshes
@@ -139,18 +181,30 @@ function buildDetailLevel(
   const shellMat = domeShellMaterial()
   const dark = windowMaterial()
 
-  const shell = buildDomeShell(node.radius, node.riseRatio, latheSegs, shellMat)
+  const sectorStart = node.sectorStart ?? 0
+  const sectorAngle = node.sectorAngle ?? Math.PI * 2
+  const shell = buildDomeShell(
+    node.radius,
+    node.riseRatio,
+    latheSegs,
+    shellMat,
+    sectorStart,
+    sectorAngle,
+  )
   group.add(shell)
 
-  group.add(buildDrum(node.drumRadius, node.drumHeight, radialSegs, stone))
+  if (node.drumHeight > 0) {
+    group.add(
+      buildDrum(node.drumRadius, node.drumHeight, radialSegs, stone, sectorStart, sectorAngle),
+    )
+  }
 
   if (includeWindows) {
     for (const w of buildWindows(node, dark)) group.add(w)
   }
 
   if (node.oculusRadius > 0) {
-    const crownY =
-      node.radius * Math.sin(Math.PI / 2) * Math.max(1e-6, 2 * node.riseRatio)
+    const crownY = node.radius * Math.sin(Math.PI / 2) * Math.max(1e-6, 2 * node.riseRatio)
     group.add(buildOculus(node.oculusRadius, dark, crownY))
   }
 

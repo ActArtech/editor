@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { GALLERY_CONSTANTS, NAVE_LENGTH_M, NAVE_SPAN_M } from './constants'
+import { CENTRAL_SQUARE_SIDE_M, GALLERY_CONSTANTS, NAVE_LENGTH_M, NAVE_SPAN_M } from './constants'
 import {
   GALLERY_LAYOUT_TOTAL,
   LAYOUT_TOTAL_COLUMNS,
   solveGalleryLayout,
+  solveGreatArches,
   solveGroundFloorLayout,
+  solveNaveArcadeBays,
 } from './layout'
 
 describe('solveGroundFloorLayout', () => {
@@ -96,5 +98,48 @@ describe('solveGalleryLayout', () => {
     for (const c of solveGalleryLayout()) {
       expect(groundKeys.has(c.key)).toBe(false)
     }
+  })
+})
+
+describe('solveNaveArcadeBays', () => {
+  test('yields 10 bays (5 per arcade)', () => {
+    expect(solveNaveArcadeBays()).toHaveLength(10)
+  })
+
+  test('each bay span equals NAVE_LENGTH/5 and sits on an arcade line', () => {
+    const bay = NAVE_LENGTH_M / 5
+    const arcadeX = NAVE_SPAN_M / 2
+    for (const a of solveNaveArcadeBays()) {
+      expect(a.span).toBeCloseTo(bay, 12)
+      expect(Math.abs(a.x)).toBeCloseTo(arcadeX, 12)
+      expect(a.rotationY).toBeCloseTo(Math.PI / 2, 12)
+    }
+  })
+
+  test('sides are mirrored about X=0 at matching Z', () => {
+    const all = solveNaveArcadeBays()
+    const neg = all.filter((a) => a.x < 0).sort((a, b) => a.z - b.z)
+    const pos = all.filter((a) => a.x > 0).sort((a, b) => a.z - b.z)
+    expect(neg).toHaveLength(5)
+    expect(pos).toHaveLength(5)
+    for (let i = 0; i < 5; i++) {
+      expect(neg[i]!.x).toBeCloseTo(-pos[i]!.x, 12)
+      expect(neg[i]!.z).toBeCloseTo(pos[i]!.z, 12)
+    }
+  })
+})
+
+describe('solveGreatArches', () => {
+  test('four edges of the pier square', () => {
+    const arches = solveGreatArches()
+    expect(arches).toHaveLength(4)
+    expect(arches.map((a) => a.key)).toEqual(['great_e', 'great_n', 'great_s', 'great_w'])
+    const half = CENTRAL_SQUARE_SIDE_M / 2
+    const byKey = Object.fromEntries(arches.map((a) => [a.key, a]))
+    expect(byKey.great_n!.z).toBeCloseTo(half, 12)
+    expect(byKey.great_s!.z).toBeCloseTo(-half, 12)
+    expect(byKey.great_e!.x).toBeCloseTo(half, 12)
+    expect(byKey.great_w!.x).toBeCloseTo(-half, 12)
+    expect(arches.every((a) => a.span === CENTRAL_SQUARE_SIDE_M)).toBe(true)
   })
 })

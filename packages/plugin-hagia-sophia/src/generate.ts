@@ -1,12 +1,22 @@
+import { HsArchNode } from './kinds/hs-arch/schema'
+import { HsDomeNode } from './kinds/hs-dome/schema'
+import type { HsPendentiveQuadrant } from './kinds/hs-pendentive/schema'
 import {
+  ARCADE_ARCH_CONSTANTS,
   COLUMN_SPECS,
   DOME_AXIS_CONSTANTS,
   GALLERY_FLOOR_H,
+  GREAT_ARCH_CONSTANTS,
   type HsColumnVariant,
+  SEMI_DOME_CONSTANTS,
 } from './math/constants'
-import { solveGalleryLayout, solveGroundFloorLayout } from './math/layout'
+import {
+  solveGalleryLayout,
+  solveGreatArches,
+  solveGroundFloorLayout,
+  solveNaveArcadeBays,
+} from './math/layout'
 import { HsColumnNode } from './schema'
-import type { HsPendentiveQuadrant } from './kinds/hs-pendentive/schema'
 
 export type GeneratorParams = {
   /** Multiplies all linear dimensions (shaft, capital, radius, positions). */
@@ -203,6 +213,116 @@ export function generateDomeAxis(params?: DomeAxisParams): DomeAxisNodeSpec[] {
     drumHeight: 5.5,
   })
 
+  nodes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return nodes
+}
+
+function archFromLayout(
+  layout: { key: string; x: number; z: number; span: number; rotationY: number },
+  opts: { springingH: number; rise: number; depth: number; thickness: number; name: string },
+): HsArchNode {
+  return HsArchNode.parse({
+    object: 'node',
+    id: `hs-arch_${layout.key}`,
+    type: 'hagia-sophia:arch',
+    name: opts.name,
+    parentId: null,
+    visible: true,
+    metadata: {},
+    position: [layout.x, opts.springingH, layout.z],
+    rotation: [0, layout.rotationY, 0],
+    span: layout.span,
+    rise: opts.rise,
+    depth: opts.depth,
+    profileType: 'round',
+    thickness: opts.thickness,
+  })
+}
+
+/**
+ * Ground nave arcade: 10 round arches (5 bays × 2 sides) at colonnade springing.
+ * RESEARCH §3 — semicircular, rise = span/2.
+ */
+export function generateArcadeArches(): HsArchNode[] {
+  const bays = solveNaveArcadeBays()
+  const { SPRINGING_H, DEPTH, THICKNESS } = ARCADE_ARCH_CONSTANTS
+  const nodes = bays.map((bay) =>
+    archFromLayout(bay, {
+      springingH: SPRINGING_H,
+      rise: bay.span / 2,
+      depth: DEPTH,
+      thickness: THICKNESS,
+      name: `Nave arcade (${bay.key})`,
+    }),
+  )
+  nodes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return nodes
+}
+
+/** Four great arches on the 31.2 m pier square at springing 23.14 m. */
+export function generateGreatArches(): HsArchNode[] {
+  const { RISE, SPRINGING_H, DEPTH, THICKNESS } = GREAT_ARCH_CONSTANTS
+  const nodes = solveGreatArches().map((bay) =>
+    archFromLayout(bay, {
+      springingH: SPRINGING_H,
+      rise: RISE,
+      depth: DEPTH,
+      thickness: THICKNESS,
+      name: `Great arch (${bay.key})`,
+    }),
+  )
+  nodes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return nodes
+}
+
+/**
+ * Apse (+Z) and west (-Z) great semi-domes. Local +Z half, west rotated π
+ * so the cut face sits on the pier-square E/W great-arch plane.
+ */
+export function generateSemiDomes(): HsDomeNode[] {
+  const c = SEMI_DOME_CONSTANTS
+  const half = DOME_AXIS_CONSTANTS.PIER_SQUARE / 2
+  const specs = [
+    {
+      id: 'hs-dome_semi_apse',
+      name: 'Semi-dome (apse)',
+      position: [0, c.SPRINGING_H, half] as [number, number, number],
+      rotation: [0, 0, 0] as [number, number, number],
+    },
+    {
+      id: 'hs-dome_semi_west',
+      name: 'Semi-dome (west)',
+      position: [0, c.SPRINGING_H, -half] as [number, number, number],
+      rotation: [0, Math.PI, 0] as [number, number, number],
+    },
+  ]
+  const nodes = specs.map((s) =>
+    HsDomeNode.parse({
+      object: 'node',
+      id: s.id,
+      type: 'hagia-sophia:dome',
+      name: s.name,
+      parentId: null,
+      visible: true,
+      metadata: {},
+      position: s.position,
+      rotation: s.rotation,
+      radius: c.RADIUS,
+      riseRatio: c.RISE_RATIO,
+      drumHeight: c.DRUM_HEIGHT,
+      drumRadius: c.RADIUS * 0.92,
+      windowCount: c.WINDOW_COUNT,
+      sectorStart: c.SECTOR_START,
+      sectorAngle: c.SECTOR_ANGLE,
+    }),
+  )
+  nodes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return nodes
+}
+
+/** Arcade + great arches + semi-domes (vaults injection phase). */
+export function generateVaults(): Array<HsArchNode | HsDomeNode> {
+  const nodes = [...generateArcadeArches(), ...generateGreatArches(), ...generateSemiDomes()]
   nodes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   return nodes
 }

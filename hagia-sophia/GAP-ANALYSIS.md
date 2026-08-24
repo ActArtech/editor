@@ -38,12 +38,12 @@ primitives** and **Layer 3 assembly scope**.
 | Need | Status | Work |
 |---|---|---|
 | Ground-floor colonnade (40 supports) | ✅ done | — |
-| Arches (round/segmental/pointed) | ✅ kind exists | not yet placed by any layout |
-| Main dome ≈31m + drum + 40 windows | ✅ kind exists | placement chain missing |
-| Pendentives (spherical quadrants) | ✅ kind exists | placement chain missing |
-| Great piers (~100 m² ashlar, springing 23.14 m) | ❌ | new kind or wall-block composition; needs footprint polygon support |
-| Semi-domes (exedra + apse halves of main dome) | ⚠️ partial | dome kind at reduced radius + orientation; verify silhouette acceptable |
-| Gallery floor (67 upper supports, sloped slabs) | ❌ | slab/level tooling exists; needs upper-storey layout solver |
+| Arches (round/segmental/pointed) | ✅ kind + layout | nave arcade 10 + 4 great arches via generateVaults() |
+| Main dome ≈31m + drum + 40 windows | ✅ placed | generateDomeAxis() |
+| Pendentives (spherical quadrants) | ✅ placed | generateDomeAxis() |
+| Great piers (~100 m² ashlar, springing 23.14 m) | ✅ kind + layout | footprint extrusion; Van Nice polygons still TBD |
+| Semi-domes (exedra + apse halves of main dome) | ⚠️ partial | 2 great E/W half-domes via generic sectorAngle; 4 exedra quarter-domes not placed |
+| Gallery floor (67 upper supports, sloped slabs) | ⚠️ partial | 36 justified supports at y=10.36; remainder 31 open (RESEARCH §5) |
 | Buttressing / exterior massing | ❌ | out of Phase-2 scope; note for later |
 
 ### 2.2 Assembly & orchestration (Layers 2–3)
@@ -51,8 +51,9 @@ primitives** and **Layer 3 assembly scope**.
 |---|---|---|
 | Parent chain site→building→level | ✅ (reused default scene parents) | driver assumes default scene has them — generalize |
 | Batched node injection | ✅ apply_patch batches of 20 | raise batch size / streaming for 500+ nodes |
-| Dome-axis assembly (piers→pendentives→drum→dome) | ❌ | extend generator: pure layout producing hs-pier/pendentive/dome specs on the 31.2 m square axis |
-| Galleries level generation | ❌ | second storey of generator; reuses column kinds with gallery heights (TBD Van Nice plates) |
+| Dome-axis assembly (piers→pendentives→drum→dome) | ✅ | generateDomeAxis() |
+| Galleries level generation | ⚠️ partial | generateGalleries() 36/67; same level parent |
+| Arcade + great-arch + semi-dome vaults | ✅ | generateVaults(); --phase vaults |
 | Idempotent regeneration (refine over MCP) | ⚠️ library-only | planRefine/applyRefine exist; wire into driver loop |
 | Perf: 100+ large curved meshes | ❌ unmeasured | instancing pass candidate; measure before optimizing |
 
@@ -65,16 +66,14 @@ primitives** and **Layer 3 assembly scope**.
 
 ## 3. Roadmap (smart PRs, no push until system complete)
 
-- **P2a — Dome axis assembly (next)**: generator emits piers (placeholder boxes
-  acceptable), 4 pendentives, drum+dome on axis; inject via driver; visually QA
-  proportions vs RESEARCH constants (springing 23.14 m, dome R≈15.55 m).
-- **P2b — Piers kind**: replace placeholder with real ashlar pier kind
-  (footprint polygons); keep LOD discipline.
-- **P2c — Galleries**: upper-level solver (heights TBD from Van Nice pl. 9–11);
-  second level parent; refine loop wired to regenerate idempotently.
-- **P2d — Scale/perf pass**: measure draw calls/frame time at full building;
-  introduce instancing only if measured need.
-- **P2e — Docs**: GAP-ANALYSIS refresh + HANDOFF update each phase.
+- **P2a — Dome axis assembly**: done (`generateDomeAxis`).
+- **P2b — Piers kind**: done (`hagia-sophia:pier`).
+- **P2c — Galleries**: done for the justified 36; 31 remainder blocked on Van Nice.
+- **P2-vaults — Arcade + great arches + E/W semi-domes**: done (`generateVaults`).
+- **P2d — Scale/perf pass (next after visual QA)**: measure draw calls/frame time
+  at full building; introduce instancing only if measured need.
+- **P2-exedra**: four quarter-domes on the exedra porphyry groups; gallery arches.
+- **P2e — Docs**: this file + HANDOFF refresh each phase.
 
 Push/PR gate: after P2d review, present branch summary for approval (standing rule).
 
