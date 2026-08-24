@@ -3,12 +3,10 @@
 import '../bridge/node-shims'
 
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
-import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { loadPlugin } from '@pascal-app/core'
 import { SceneBridge } from '../bridge/scene-bridge'
 import { version } from '../index'
+import { loadMcpPluginModules, resolveMcpPluginSpecs } from '../lib/load-plugins'
 import { createPascalMcpServer } from '../server'
 import { createSceneStore } from '../storage'
 import { connectHttp } from '../transports/http'
@@ -62,28 +60,12 @@ async function main(): Promise<void> {
 
   // Load node-pack plugins so registry-known kinds validate through the same
   // two-stage parse the editor store uses (see SceneBridge.parseSceneNode).
-  // Module paths come from --plugin and PASCAL_MCP_PLUGINS; each module must
-  // export a Plugin ({ id, apiVersion, nodes }) — the trees-plugin shape.
-  const pluginSpecs = [
-    ...(values.plugin ?? []),
-    ...(process.env.PASCAL_MCP_PLUGINS?.split(',').filter(Boolean) ?? []),
-  ]
+  const pluginSpecs = resolveMcpPluginSpecs({
+    pluginFlags: values.plugin,
+    envVar: process.env.PASCAL_MCP_PLUGINS,
+  })
   for (const spec of pluginSpecs) {
-    const mod = await import(pathToFileURL(path.resolve(spec)).href)
-    const plugins: unknown[] = Object.values(mod)
-    let loaded = 0
-    for (const candidate of plugins) {
-      if (
-        candidate &&
-        typeof candidate === 'object' &&
-        'id' in candidate &&
-        'apiVersion' in candidate &&
-        'nodes' in candidate
-      ) {
-        loadPlugin(candidate as Parameters<typeof loadPlugin>[0])
-        loaded++
-      }
-    }
+    const loaded = await loadMcpPluginModules([spec])
     console.error(`[pascal-mcp] loaded ${loaded} plugin(s) from ${spec}`)
   }
 

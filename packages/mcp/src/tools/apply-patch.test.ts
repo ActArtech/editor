@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { LevelNode, SlabNode, StairNode, StairSegmentNode, WallNode } from '@pascal-app/core/schema'
 import { SceneBridge } from '../bridge/scene-bridge'
+import { loadMcpPluginModules, resolveMcpPluginSpecs } from '../lib/load-plugins'
 import { registerApplyPatch } from './apply-patch'
 
 describe('apply_patch', () => {
@@ -112,5 +115,92 @@ describe('apply_patch', () => {
       },
     })
     expect(result.isError).toBe(true)
+  })
+})
+
+describe('apply_patch plugin kinds (hagia-sophia)', () => {
+  let client: Client
+  let bridge: SceneBridge
+
+  beforeEach(async () => {
+    const pluginPath = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../plugin-hagia-sophia/src/index.ts',
+    )
+    const specs = resolveMcpPluginSpecs({
+      pluginFlags: [pluginPath],
+      envVar: process.env.PASCAL_MCP_PLUGINS,
+    })
+    const loaded = await loadMcpPluginModules(specs)
+    expect(loaded).toBeGreaterThanOrEqual(1)
+
+    bridge = new SceneBridge()
+    bridge.setScene({}, [])
+    bridge.loadDefault()
+    const server = new McpServer({ name: 'test', version: '0.0.0' })
+    registerApplyPatch(server, bridge)
+    const [srvT, cliT] = InMemoryTransport.createLinkedPair()
+    client = new Client({ name: 'test-client', version: '0.0.0' })
+    await Promise.all([server.connect(srvT), client.connect(cliT)])
+  })
+
+  test('creates a plugin arch and a half-turn sector dome', async () => {
+    const level = Object.values(bridge.getNodes()).find((n) => n.type === 'level')!
+    const result = await client.callTool({
+      name: 'apply_patch',
+      arguments: {
+        patches: [
+          {
+            op: 'create',
+            parentId: level.id,
+            node: {
+              object: 'node',
+              id: 'hs-arch_mcp_qa',
+              type: 'hagia-sophia:arch',
+              name: 'MCP QA arch',
+              parentId: null,
+              visible: true,
+              metadata: {},
+              position: [0, 10.36, 0],
+              rotation: [0, 0, 0],
+              span: 15.24,
+              rise: 7.62,
+              depth: 1.2,
+              profileType: 'round',
+              thickness: 0.6,
+            },
+          },
+          {
+            op: 'create',
+            parentId: level.id,
+            node: {
+              object: 'node',
+              id: 'hs-dome_mcp_qa',
+              type: 'hagia-sophia:dome',
+              name: 'MCP QA semi-dome',
+              parentId: null,
+              visible: true,
+              metadata: {},
+              position: [0, 23.14, 15.6],
+              rotation: [0, 0, 0],
+              radius: 15.55,
+              riseRatio: 0.5,
+              drumHeight: 1,
+              sectorStart: -Math.PI / 2,
+              sectorAngle: Math.PI,
+              windowCount: 12,
+            },
+          },
+        ],
+      },
+    })
+    expect(result.isError).toBeFalsy()
+    const arch = bridge.getNode('hs-arch_mcp_qa')
+    const dome = bridge.getNode('hs-dome_mcp_qa')
+    expect(arch).not.toBeNull()
+    expect(dome).not.toBeNull()
+    expect(arch?.type).toBe('hagia-sophia:arch')
+    expect(dome?.type).toBe('hagia-sophia:dome')
+    expect((dome as { sectorAngle?: number }).sectorAngle).toBe(Math.PI)
   })
 })
