@@ -1,14 +1,22 @@
 import type { AnyNodeDefinition, Plugin } from '@pascal-app/core'
 import { hsColumnDefinition } from './definition'
+import { hsArchDefinition } from './kinds/hs-arch/definition'
+import { hsDomeDefinition } from './kinds/hs-dome/definition'
+import { hsPendentiveDefinition } from './kinds/hs-pendentive/definition'
 
 /**
- * Hagia Sophia ground-floor plugin — geometry-only column kind plus pure
+ * Hagia Sophia ground-floor plugin — geometry-only structural kinds plus pure
  * generate/refine helpers for deterministic colonnade placement.
  */
 export const hagiaSophiaPlugin: Plugin = {
   id: 'pascal:hagia-sophia',
   apiVersion: 1,
-  nodes: [hsColumnDefinition as unknown as AnyNodeDefinition],
+  nodes: [
+    hsColumnDefinition as unknown as AnyNodeDefinition,
+    hsArchDefinition as unknown as AnyNodeDefinition,
+    hsDomeDefinition as unknown as AnyNodeDefinition,
+    hsPendentiveDefinition as unknown as AnyNodeDefinition,
+  ],
 }
 
 export { hsColumnDefinition } from './definition'
@@ -17,3 +25,14 @@ export type { GeneratorParams } from './generate'
 export { applyRefine, planRefine } from './refine'
 export type { RefineStore, SceneOps } from './refine'
 export { HsColumnNode, HsColumnVariantSchema } from './schema'
+
+export { hsArchDefinition } from './kinds/hs-arch/definition'
+export { HsArchNode, HsArchProfileTypeSchema } from './kinds/hs-arch/schema'
+export type { HsArchProfileType } from './kinds/hs-arch/schema'
+
+export { hsDomeDefinition } from './kinds/hs-dome/definition'
+export { HsDomeNode } from './kinds/hs-dome/schema'
+
+export { hsPendentiveDefinition } from './kinds/hs-pendentive/definition'
+export { HsPendentiveNode, HsPendentiveQuadrantSchema } from './kinds/hs-pendentive/schema'
+export type { HsPendentiveQuadrant } from './kinds/hs-pendentive/schema'
