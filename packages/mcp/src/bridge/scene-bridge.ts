@@ -6,7 +6,25 @@ import type { AnyNode } from '@pascal-app/core/schema'
 import { type AnyNodeId, AnyNode as AnyNodeSchema, type AnyNodeType } from '@pascal-app/core/schema'
 // Per PLAN §0.6: `useScene` is the DEFAULT export from `@pascal-app/core/store`.
 import useScene from '@pascal-app/core/store'
+import { nodeRegistry } from '@pascal-app/core'
 import type { SceneMeta } from '../storage/types'
+
+/**
+ * Two-stage parse mirroring the live store (parseSceneOperationPatchNode in
+ * @pascal-app/core/src/store/use-scene.ts): builtin kinds validate against the
+ * static AnyNode union; plugin kinds fall back to their registered definition
+ * schema, keeping MCP dry-run/validation consistent with what the editor accepts.
+ */
+function parseSceneNode(value: unknown) {
+  const builtin = AnyNodeSchema.safeParse(value)
+  if (builtin.success) return builtin
+  const type =
+    typeof value === 'object' && value !== null ? (value as { type?: unknown }).type : undefined
+  if (typeof type !== 'string') return builtin
+  const def = nodeRegistry.get(type)
+  if (!def) return builtin // unknown kind: surface the original union error
+  return def.schema.safeParse(value)
+}
 
 export type ValidationError = { nodeId: string; path: string; message: string }
 export type ValidationResult = { valid: boolean; errors: ValidationError[] }
@@ -351,7 +369,7 @@ export class SceneBridge {
       const p = patches[i]
       if (!p) throw new Error(`invalid patch: patches[${i}] is undefined`)
       if (p.op === 'create') {
-        const res = AnyNodeSchema.safeParse(p.node)
+        const res = parseSceneNode(p.node)
         if (!res.success) {
           throw new Error(
             `invalid patch: patches[${i}] create node failed schema: ${res.error.message}`,
@@ -360,8 +378,10 @@ export class SceneBridge {
         if (p.parentId !== undefined && !simAvailable.has(p.parentId)) {
           throw new Error(`invalid patch: patches[${i}] create parentId "${p.parentId}" not found`)
         }
-        parsedCreateNodes.set(i, res.data)
-        simAvailable.add(res.data.id)
+        // Registry-schema parses yield Record<string, unknown>; the store's
+        // parseSceneOperationPatchNode makes the same assertion before insert.
+        parsedCreateNodes.set(i, res.data as AnyNode)
+        simAvailable.add(res.data.id as string)
       } else if (p.op === 'update') {
         if (!simAvailable.has(p.id) || simDeleted.has(p.id)) {
           throw new Error(`invalid patch: patches[${i}] update id "${p.id}" not found`)
@@ -472,7 +492,7 @@ export class SceneBridge {
     const errors: ValidationError[] = []
     const nodes = useScene.getState().nodes
     for (const [id, node] of Object.entries(nodes)) {
-      const res = AnyNodeSchema.safeParse(node)
+      const res = parseSceneNode(node)
       if (res.success) continue
       for (const issue of res.error.issues) {
         errors.push({
