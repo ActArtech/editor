@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
     '@pascal-app/plugin-trees',
     '@mint/pascal-plugin',
     '@pascal-app/plugin-bones',
+    '@pascal-app/plugin-hagia-sophia',
     '@dgreenheck/ez-tree',
   ],
   turbopack: {

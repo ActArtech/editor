@@ -9,6 +9,7 @@ import {
 } from '@pascal-app/core'
 import { registerEditorHostPanel } from '@pascal-app/editor'
 import { builtinPlugin } from '@pascal-app/nodes'
+import { hagiaSophiaPlugin } from '@pascal-app/plugin-hagia-sophia'
 import { bonesHostPanel, bonesPlugin } from '@pascal-app/plugin-bones'
 import { streetscapeHostPanel, streetscapePlugin } from '@pascal-app/plugin-streetscape'
 import { treesHostPanel, treesPlugin } from '@pascal-app/plugin-trees'
@@ -100,6 +101,8 @@ registerEditorHostPanel({
   ...streetscapeHostPanel,
   creator: { name: 'Sudhir Yadav', url: 'https://github.com/sudhir9297' },
 })
+// Hagia Sophia procedural generator (in-repo workspace plugin, no host panel yet).
+extendPluginDiscovery(async () => [hagiaSophiaPlugin])
 
 loadBuiltinsSync()
 void loadExternalPlugins()
