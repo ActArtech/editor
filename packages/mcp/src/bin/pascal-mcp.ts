@@ -3,7 +3,10 @@
 import '../bridge/node-shims'
 
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import path from 'node:path'
 import { parseArgs } from 'node:util'
+import { loadPlugin } from '@pascal-app/core'
 import { SceneBridge } from '../bridge/scene-bridge'
 import { version } from '../index'
 import { createPascalMcpServer } from '../server'
@@ -24,6 +27,7 @@ OPTIONS:
   --auth-token <t> Bearer token required for HTTP calls
   --cors-origin <o> Repeatable allowed HTTP CORS origin
   --scene <path>   Initial scene JSON to load
+  --plugin <path>  Load a node-pack plugin module (repeatable; also PASCAL_MCP_PLUGINS, comma-separated)
   --version        Print version
   --help           Print this help
 `
@@ -38,6 +42,7 @@ async function main(): Promise<void> {
       'auth-token': { type: 'string' },
       'cors-origin': { type: 'string', multiple: true, default: [] },
       scene: { type: 'string' },
+      plugin: { type: 'string', multiple: true },
       help: { type: 'boolean', default: false },
       version: { type: 'boolean', default: false },
     },
@@ -54,6 +59,34 @@ async function main(): Promise<void> {
   }
 
   const store = await createSceneStore()
+
+  // Load node-pack plugins so registry-known kinds validate through the same
+  // two-stage parse the editor store uses (see SceneBridge.parseSceneNode).
+  // Module paths come from --plugin and PASCAL_MCP_PLUGINS; each module must
+  // export a Plugin ({ id, apiVersion, nodes }) — the trees-plugin shape.
+  const pluginSpecs = [
+    ...(values.plugin ?? []),
+    ...(process.env.PASCAL_MCP_PLUGINS?.split(',').filter(Boolean) ?? []),
+  ]
+  for (const spec of pluginSpecs) {
+    const mod = await import(pathToFileURL(path.resolve(spec)).href)
+    const plugins: unknown[] = Object.values(mod)
+    let loaded = 0
+    for (const candidate of plugins) {
+      if (
+        candidate &&
+        typeof candidate === 'object' &&
+        'id' in candidate &&
+        'apiVersion' in candidate &&
+        'nodes' in candidate
+      ) {
+        loadPlugin(candidate as Parameters<typeof loadPlugin>[0])
+        loaded++
+      }
+    }
+    console.error(`[pascal-mcp] loaded ${loaded} plugin(s) from ${spec}`)
+  }
+
   const createServer = () => {
     const bridge = new SceneBridge()
     if (values.scene) bridge.loadJSON(readFileSync(values.scene, 'utf8'))
