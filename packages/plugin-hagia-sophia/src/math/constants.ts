@@ -7,6 +7,27 @@ export const CENTRAL_SQUARE_SIDE_M = 31.2
 /** Great pier height to arch springing (Phase 2). RESEARCH §1 — Mainstone-derived. */
 export const PIER_SPRINGING_HEIGHT_M = 23.14
 
+/**
+ * Dome-axis assembly constants (Phase 2a).
+ * RESEARCH §1 — central square 31.2 m (= 100 BFT); springing 23.14 m; dome R ≈ 15.55 m.
+ * PENDENTIVE_RISE is a placement estimate (~7 m) so the drum base sits above springing.
+ */
+export const DOME_AXIS_CONSTANTS = {
+  /** Central square side under the main dome (= CENTRAL_SQUARE_SIDE_M). */
+  PIER_SQUARE: 31.2,
+  /** Great pier height to arch springing. */
+  SPRINGING_H: 23.14,
+  /** Vertical offset from springing to dome drum base (placement estimate). */
+  PENDENTIVE_RISE: 7,
+  /** Main dome clear radius (m). */
+  DOME_RADIUS: 15.55,
+  /**
+   * Prismatic pier footprint side (m). RESEARCH §1 — real piers ~100 m² irregular;
+   * placeholder box until Van Nice pl. 45–46 polygons land.
+   */
+  PIER_FOOTPRINT: 10,
+} as const
+
 /** Colonnade-to-colonnade nave span. RESEARCH §1 — Van Nice/Mainstone. */
 export const NAVE_SPAN_M = 30.48
 
