@@ -1,9 +1,10 @@
 import {
   COLUMN_SPECS,
   DOME_AXIS_CONSTANTS,
+  GALLERY_FLOOR_H,
   type HsColumnVariant,
 } from './math/constants'
-import { solveGroundFloorLayout } from './math/layout'
+import { solveGalleryLayout, solveGroundFloorLayout } from './math/layout'
 import { HsColumnNode } from './schema'
 import type { HsPendentiveQuadrant } from './kinds/hs-pendentive/schema'
 
@@ -43,6 +44,61 @@ export function generateGroundFloor(params?: Partial<GeneratorParams>): HsColumn
       visible: true,
       metadata: {},
       position: [col.x * scale, 0, col.z * scale] as [number, number, number],
+      rotation: [0, 0, 0] as [number, number, number],
+      variant: col.variant,
+      shaftHeight: spec.shaftHeight * scale,
+      capitalHeight: spec.capitalHeight * scale,
+      shaftRadius: spec.shaftRadius * scale,
+      flutes: fluteCount,
+      entasis,
+    }
+    nodes.push(HsColumnNode.parse(raw))
+  }
+
+  nodes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return nodes
+}
+
+export type GalleryParams = {
+  /** Multiplies all linear dimensions (shaft, capital, radius, XZ positions). */
+  bftScale?: number
+  /** Override default flute count. */
+  fluteCount?: number
+  /** Override default entasis fraction. */
+  entasis?: number
+  /**
+   * Gallery floor Y (m). Default GALLERY_FLOOR_H (TBD — ground colonnade total height).
+   * Does not scale with bftScale (elevation is a storey datum, not a member size).
+   */
+  floorHeight?: number
+}
+
+/**
+ * Deterministic gallery-storey column nodes (Phase 2c).
+ * Justified subset of RESEARCH §1's 67 gallery supports: 12 arcade (6/side) +
+ * 16 aisle + 8 pillars = 36. Remainder open — RESEARCH §5.
+ * Ids are `hs-gallery_<key>`; Y = GALLERY_FLOOR_H; every value passes HsColumnNode.parse.
+ */
+export function generateGalleries(params?: Partial<GalleryParams>): HsColumnNode[] {
+  const scale = params?.bftScale ?? 1
+  const fluteCount = params?.fluteCount ?? 0
+  const entasis = params?.entasis ?? 0.03
+  const floorY = params?.floorHeight ?? GALLERY_FLOOR_H
+
+  const layout = solveGalleryLayout()
+  const nodes: HsColumnNode[] = []
+  const spec = COLUMN_SPECS.gallery_verde
+
+  for (const col of layout) {
+    const raw = {
+      object: 'node' as const,
+      id: `hs-gallery_${col.key}`,
+      type: 'hagia-sophia:column' as const,
+      name: `${spec.label} (${col.key})`,
+      parentId: null,
+      visible: true,
+      metadata: {},
+      position: [col.x * scale, floorY, col.z * scale] as [number, number, number],
       rotation: [0, 0, 0] as [number, number, number],
       variant: col.variant,
       shaftHeight: spec.shaftHeight * scale,

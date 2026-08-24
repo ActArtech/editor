@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { generateDomeAxis, generateGroundFloor } from './generate'
-import { DOME_AXIS_CONSTANTS } from './math/constants'
+import { generateDomeAxis, generateGalleries, generateGroundFloor } from './generate'
+import {
+  DOME_AXIS_CONSTANTS,
+  GALLERY_CONSTANTS,
+  GALLERY_FLOOR_H,
+  NAVE_LENGTH_M,
+  NAVE_SPAN_M,
+} from './math/constants'
 import { HsColumnNode } from './schema'
 import { HsDomeNode } from './kinds/hs-dome/schema'
 import { HsPendentiveNode } from './kinds/hs-pendentive/schema'
@@ -110,5 +116,64 @@ describe('generateDomeAxis', () => {
       0,
     ])
     expect(() => HsDomeNode.parse(dome)).not.toThrow()
+  })
+})
+
+describe('generateGalleries', () => {
+  test('default call yields justified gallery subset count', () => {
+    expect(generateGalleries()).toHaveLength(GALLERY_CONSTANTS.EMITTED_TOTAL)
+  })
+
+  test('every spec validates via HsColumnNode.parse', () => {
+    for (const spec of generateGalleries()) {
+      expect(() => HsColumnNode.parse(spec)).not.toThrow()
+    }
+  })
+
+  test('ids are unique, hs-gallery_ prefixed, and deterministic', () => {
+    const a = generateGalleries()
+    const b = generateGalleries()
+    const idsA = a.map((n) => n.id)
+    const idsB = b.map((n) => n.id)
+    expect(new Set(idsA).size).toBe(idsA.length)
+    expect(idsA).toEqual(idsB)
+    expect(idsA).toEqual([...idsA].sort())
+    expect(idsA.every((id) => id.startsWith('hs-gallery_'))).toBe(true)
+  })
+
+  test('no id collisions with ground-floor columns', () => {
+    const groundIds = new Set(generateGroundFloor().map((n) => n.id))
+    for (const n of generateGalleries()) {
+      expect(groundIds.has(n.id)).toBe(false)
+    }
+  })
+
+  test('all columns sit at GALLERY_FLOOR_H', () => {
+    for (const n of generateGalleries()) {
+      expect(n.position[1]).toBe(GALLERY_FLOOR_H)
+    }
+  })
+
+  test('arcade has 6 columns per side on nave arcade lines', () => {
+    const arcadeX = NAVE_SPAN_M / 2
+    const bay = NAVE_LENGTH_M / GALLERY_CONSTANTS.ARCADE_BAYS
+    const galleries = generateGalleries()
+    const arcade = galleries.filter(
+      (n) => Math.abs(Math.abs(n.position[0]) - arcadeX) < 1e-9 && n.id.includes('arcade'),
+    )
+    expect(arcade).toHaveLength(12)
+    const neg = arcade.filter((n) => n.position[0] < 0).sort((a, b) => a.position[2] - b.position[2])
+    const pos = arcade.filter((n) => n.position[0] > 0).sort((a, b) => a.position[2] - b.position[2])
+    expect(neg).toHaveLength(GALLERY_CONSTANTS.ARCADE_COLUMNS_PER_ROW)
+    expect(pos).toHaveLength(GALLERY_CONSTANTS.ARCADE_COLUMNS_PER_ROW)
+    for (let i = 1; i < neg.length; i++) {
+      expect(Math.abs(neg[i]!.position[2] - neg[i - 1]!.position[2] - bay)).toBeLessThan(1e-9)
+    }
+  })
+
+  test('variant is gallery_verde with shorter shaft than ground nave', () => {
+    const galleries = generateGalleries()
+    expect(galleries.every((n) => n.variant === 'gallery_verde')).toBe(true)
+    expect(galleries[0]!.shaftHeight).toBeLessThan(8.53)
   })
 })

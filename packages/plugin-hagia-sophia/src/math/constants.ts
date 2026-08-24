@@ -89,10 +89,56 @@ export const EXEDRA_ARC_RADIUS_M = 7.62
 /** Outer aisle row offset beyond arcade line. TBD Van Nice. */
 export const AISLE_OFFSET_M = 7.62
 
+/**
+ * Gallery storey constants (Phase 2c).
+ * RESEARCH §1 — building-wide 107 supports = 40 ground + 67 galleries.
+ * Gallery arcade uses documented 6-column / 6-bay convention (as-built distortion;
+ * ground remains idealized 4-col / 5-bay Justinianic intent).
+ * Exact gallery shaft heights unpublished — sensible TBD placeholders below.
+ */
+export const GALLERY_CONSTANTS = {
+  /**
+   * Gallery floor elevation above ground slab (m).
+   * TBD Van Nice sections — set to ground nave total height (10.36 m) so the
+   * gallery deck sits on the ground colonnade entablature line.
+   */
+  FLOOR_H: 10.36,
+  /** Gallery arcade columns per side (RESEARCH §1 conflict flag: 6 cols/side). */
+  ARCADE_COLUMNS_PER_ROW: 6,
+  /**
+   * Bay count along each gallery arcade (= columns/side under free-standing
+   * pier-to-pier model). baySpacing = NAVE_LENGTH_M / BAYS.
+   */
+  ARCADE_BAYS: 6,
+  /**
+   * Gallery aisle outer-row column count per side — mirrors ground 8/side until
+   * Van Nice gallery plans are sourced (RESEARCH §5 open).
+   */
+  AISLE_COLUMNS_PER_ROW: 8,
+  /** Gallery aisle pillars at arcade/outer × ±half-length corners (mirrors ground). */
+  AISLE_PILLAR_COUNT: 8,
+  /**
+   * Documented gallery total (RESEARCH §1). Justified emit = arcade 12 + aisle
+   * verde 16 + aisle pillars 8 = 36; remainder 31 (exedrae galleries, west
+   * gallery, etc.) left open — RESEARCH §5.
+   */
+  DOCUMENTED_TOTAL: 67,
+  /** Justified subset emitted by generateGalleries (see layout comment). */
+  EMITTED_TOTAL: 36,
+} as const
+
+/** Alias for GALLERY_CONSTANTS.FLOOR_H — gallery column Y. */
+export const GALLERY_FLOOR_H = GALLERY_CONSTANTS.FLOOR_H
+
 /** THREE.LOD level distances (m): L0 detailed, L1 mid, L2 low. DESIGN §2. */
 export const LOD_DISTANCES = [0, 45, 110] as const
 
-export type HsColumnVariant = 'nave_verde' | 'porphyry_exedra' | 'aisle_verde' | 'aisle_pillar'
+export type HsColumnVariant =
+  | 'nave_verde'
+  | 'porphyry_exedra'
+  | 'aisle_verde'
+  | 'aisle_pillar'
+  | 'gallery_verde'
 
 export const COLUMN_SPECS: Record<
   HsColumnVariant,
@@ -140,6 +186,19 @@ export const COLUMN_SPECS: Record<
     shaftRadius: 0.55,
     color: '#b8b2a6',
     label: 'Aisle pillar',
+  },
+  /**
+   * Gallery-level verde (arcade + aisle rows). RESEARCH §1 — shorter than ground;
+   * exact heights unpublished → shaft ~6.5 m / capital ~1.4 m TBD Van Nice sections.
+   * count = EMITTED_TOTAL (justified subset of DOCUMENTED_TOTAL 67).
+   */
+  gallery_verde: {
+    count: GALLERY_CONSTANTS.EMITTED_TOTAL,
+    shaftHeight: 6.5,
+    capitalHeight: 1.4,
+    shaftRadius: 0.4,
+    color: '#3d5c45',
+    label: 'Gallery verde antico',
   },
 }
 

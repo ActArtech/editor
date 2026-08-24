@@ -1,4 +1,4 @@
-import { BaseNode, nodeType, objectId } from '@pascal-app/core'
+import { BaseNode, generateId, nodeType } from '@pascal-app/core'
 import { z } from 'zod'
 
 export const HsColumnVariantSchema = z.enum([
@@ -6,10 +6,19 @@ export const HsColumnVariantSchema = z.enum([
   'porphyry_exedra',
   'aisle_verde',
   'aisle_pillar',
+  'gallery_verde',
 ])
 
+/** Ground columns use `hs-column_*`; gallery storey uses `hs-gallery_*`. */
+const HsColumnIdSchema = z
+  .string()
+  .refine((id) => id.startsWith('hs-column_') || id.startsWith('hs-gallery_'), {
+    message: 'id must start with hs-column_ or hs-gallery_',
+  })
+  .default(() => generateId('hs-column'))
+
 export const HsColumnNode = BaseNode.extend({
-  id: objectId('hs-column'),
+  id: HsColumnIdSchema,
   type: nodeType('hagia-sophia:column'),
   position: z.tuple([z.number(), z.number(), z.number()]).default([0, 0, 0]),
   rotation: z.tuple([z.number(), z.number(), z.number()]).default([0, 0, 0]),

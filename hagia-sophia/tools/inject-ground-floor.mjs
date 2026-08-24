@@ -1,18 +1,23 @@
 import { spawn } from 'node:child_process'
 import {
   generateDomeAxis,
+  generateGalleries,
   generateGroundFloor,
 } from 'D:/work/launchpad/pads/editor/packages/plugin-hagia-sophia/src/index.ts'
 
 const MCP_CWD = 'D:/work/launchpad/pads/editor/packages/mcp'
 
-/** CLI: --phase all|ground|dome (default ground). */
+/** CLI: --phase all|ground|dome|galleries (default ground). all = ground+dome+galleries. */
 function parsePhase(argv) {
   const idx = argv.indexOf('--phase')
   if (idx < 0) return 'ground'
   const value = argv[idx + 1]
-  if (value === 'all' || value === 'ground' || value === 'dome') return value
-  throw new Error(`invalid --phase ${value ?? '(missing)'} (expected all|ground|dome)`)
+  if (value === 'all' || value === 'ground' || value === 'dome' || value === 'galleries') {
+    return value
+  }
+  throw new Error(
+    `invalid --phase ${value ?? '(missing)'} (expected all|ground|dome|galleries)`,
+  )
 }
 
 const phase = parsePhase(process.argv.slice(2))
@@ -214,21 +219,42 @@ if (phase === 'dome' || phase === 'all') {
   console.log('DOME-AXIS CREATED:', created)
 }
 
+// Galleries parented to the SAME levelId as ground (single-level scene simplification —
+// no separate gallery level node until multi-level support is added).
+if (phase === 'galleries' || phase === 'all') {
+  const galleries = generateGalleries()
+  console.log('GENERATED GALLERIES:', galleries.length)
+  const created = await applyCreateBatches(galleries, levelId, knownIds)
+  console.log('GALLERIES CREATED:', created)
+}
+
 const scene2 = await callTool('get_scene', {})
 const nodes2 = sceneNodes(scene2)
 const all = Object.values(nodes2)
 const hsTypeCount = all.filter((n) => String(n.type ?? '').startsWith('hagia-sophia:')).length
 const hsAssemblyCount = all.filter(isHsAssemblyNode).length
-  const pierCount = all.filter((n) => n.type === 'hagia-sophia:pier').length
-  const pendCount = all.filter((n) => n.type === 'hagia-sophia:pendentive').length
-  const domeCount = all.filter((n) => n.type === 'hagia-sophia:dome').length
-  const colCount = all.filter((n) => n.type === 'hagia-sophia:column').length
+const pierCount = all.filter((n) => n.type === 'hagia-sophia:pier').length
+const pendCount = all.filter((n) => n.type === 'hagia-sophia:pendentive').length
+const domeCount = all.filter((n) => n.type === 'hagia-sophia:dome').length
+const colCount = all.filter((n) => n.type === 'hagia-sophia:column').length
+const galleryCount = all.filter(
+  (n) => String(n.id ?? '').startsWith('hs-gallery_') || n.variant === 'gallery_verde',
+).length
+const groundColCount = all.filter(
+  (n) =>
+    n.type === 'hagia-sophia:column' &&
+    !String(n.id ?? '').startsWith('hs-gallery_') &&
+    n.variant !== 'gallery_verde',
+).length
 
-  console.log('HS TYPE NODES (hagia-sophia:*):', hsTypeCount)
-  console.log('HS ASSEMBLY NODES (cols+piers+pend+dome):', hsAssemblyCount)
-  console.log(
-    `BREAKDOWN: columns=${colCount} piers=${pierCount} pendentives=${pendCount} domes=${domeCount}`,
-  )
+console.log('HS TYPE NODES (hagia-sophia:*):', hsTypeCount)
+console.log('HS ASSEMBLY NODES (cols+piers+pend+dome+galleries):', hsAssemblyCount)
+console.log(
+  `BREAKDOWN: columns=${colCount} (ground=${groundColCount} galleries=${galleryCount}) piers=${pierCount} pendentives=${pendCount} domes=${domeCount}`,
+)
+console.log(
+  `TOTAL hs-* assembly: ${hsAssemblyCount} | galleries=${galleryCount} (parented to same levelId=${levelId}; single-level simplification)`,
+)
 console.log(`EDITOR URL: http://localhost:3002/editor/${sceneId}`)
 child.kill()
 process.exit(0)

@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { NAVE_LENGTH_M } from './constants'
-import { LAYOUT_TOTAL_COLUMNS, solveGroundFloorLayout } from './layout'
+import { GALLERY_CONSTANTS, NAVE_LENGTH_M, NAVE_SPAN_M } from './constants'
+import {
+  GALLERY_LAYOUT_TOTAL,
+  LAYOUT_TOTAL_COLUMNS,
+  solveGalleryLayout,
+  solveGroundFloorLayout,
+} from './layout'
 
 describe('solveGroundFloorLayout', () => {
   test('yields exactly 40 columns', () => {
@@ -52,6 +57,44 @@ describe('solveGroundFloorLayout', () => {
     for (const c of solveGroundFloorLayout()) {
       expect(c.z).toBeGreaterThanOrEqual(-half - 1e-12)
       expect(c.z).toBeLessThanOrEqual(half + 1e-12)
+    }
+  })
+})
+
+describe('solveGalleryLayout', () => {
+  test('yields justified gallery subset count', () => {
+    expect(solveGalleryLayout()).toHaveLength(GALLERY_LAYOUT_TOTAL)
+    expect(GALLERY_LAYOUT_TOTAL).toBe(GALLERY_CONSTANTS.EMITTED_TOTAL)
+  })
+
+  test('arcade is 6 per side at ±NAVE_SPAN/2 with bay = NAVE_LENGTH/6', () => {
+    const bay = NAVE_LENGTH_M / GALLERY_CONSTANTS.ARCADE_BAYS
+    const arcadeX = NAVE_SPAN_M / 2
+    const arcade = solveGalleryLayout().filter((c) => c.key.startsWith('gallery_arcade_'))
+    expect(arcade).toHaveLength(12)
+    const neg = arcade.filter((c) => c.x < 0).sort((a, b) => a.z - b.z)
+    const pos = arcade.filter((c) => c.x > 0).sort((a, b) => a.z - b.z)
+    expect(neg).toHaveLength(6)
+    expect(pos).toHaveLength(6)
+    for (const c of arcade) {
+      expect(Math.abs(c.x)).toBeCloseTo(arcadeX, 12)
+    }
+    for (let i = 1; i < neg.length; i++) {
+      expect(Math.abs(neg[i]!.z - neg[i - 1]!.z - bay)).toBeLessThan(1e-9)
+    }
+  })
+
+  test('all keys unique and deterministic', () => {
+    const a = solveGalleryLayout()
+    const b = solveGalleryLayout()
+    expect(a).toEqual(b)
+    expect(new Set(a.map((c) => c.key)).size).toBe(a.length)
+  })
+
+  test('keys do not collide with ground layout keys', () => {
+    const groundKeys = new Set(solveGroundFloorLayout().map((c) => c.key))
+    for (const c of solveGalleryLayout()) {
+      expect(groundKeys.has(c.key)).toBe(false)
     }
   })
 })

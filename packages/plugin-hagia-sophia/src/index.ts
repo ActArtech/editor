@@ -22,9 +22,14 @@ export const hagiaSophiaPlugin: Plugin = {
 }
 
 export { hsColumnDefinition } from './definition'
-export { generateDomeAxis, generateGroundFloor } from './generate'
-export type { DomeAxisNodeSpec, DomeAxisParams, GeneratorParams } from './generate'
-export { DOME_AXIS_CONSTANTS } from './math/constants'
+export { generateDomeAxis, generateGalleries, generateGroundFloor } from './generate'
+export type {
+  DomeAxisNodeSpec,
+  DomeAxisParams,
+  GalleryParams,
+  GeneratorParams,
+} from './generate'
+export { DOME_AXIS_CONSTANTS, GALLERY_CONSTANTS, GALLERY_FLOOR_H } from './math/constants'
 export { applyRefine, planRefine } from './refine'
 export type { RefineStore, SceneOps } from './refine'
 export { HsColumnNode, HsColumnVariantSchema } from './schema'
