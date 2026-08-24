@@ -77,13 +77,33 @@ function existingIds(nodes) {
   return new Set(Object.keys(nodes))
 }
 
-/** Structural Hagia Sophia assembly nodes (columns/pendentives/dome + pier blocks). */
+/** Structural Hagia Sophia assembly nodes (columns/piers/pendentives/dome). */
 function isHsAssemblyNode(n) {
   const type = String(n?.type ?? '')
   const id = String(n?.id ?? '')
   if (type.startsWith('hagia-sophia:')) return true
   if (id.startsWith('block_hs-pier_') || id.startsWith('hs-')) return true
   return false
+}
+
+/** Delete stale Phase-2a block placeholders before creating real piers. */
+async function removeStalePierPlaceholders(knownIds) {
+  const scene = await callTool('get_scene', {})
+  const nodes = sceneNodes(scene)
+  const staleIds = Object.keys(nodes).filter((id) => id.startsWith('block_hs-pier'))
+  if (staleIds.length === 0) return 0
+  const patches = staleIds.map((id) => ({ op: 'delete', id }))
+  for (let i = 0; i < patches.length; i += 20) {
+    const slice = patches.slice(i, i + 20)
+    const r = await callTool('apply_patch', { patches: slice })
+    if (r.raw && String(r.raw).includes('failed')) throw new Error(`delete batch ${i}: ${r.raw}`)
+    if (r.error) throw new Error(`delete batch ${i}: ${JSON.stringify(r.error)}`)
+  }
+  for (const id of staleIds) {
+    knownIds.delete(id)
+    console.log(`removed stale placeholder ${id}`)
+  }
+  return staleIds.length
 }
 
 async function applyCreateBatches(specs, levelId, knownIds) {
@@ -186,6 +206,8 @@ if (phase === 'ground' || phase === 'all') {
 }
 
 if (phase === 'dome' || phase === 'all') {
+  const removed = await removeStalePierPlaceholders(knownIds)
+  if (removed > 0) console.log('STALE PIERS REMOVED:', removed)
   const axis = generateDomeAxis()
   console.log('GENERATED DOME-AXIS:', axis.length)
   const created = await applyCreateBatches(axis, levelId, knownIds)
@@ -197,16 +219,16 @@ const nodes2 = sceneNodes(scene2)
 const all = Object.values(nodes2)
 const hsTypeCount = all.filter((n) => String(n.type ?? '').startsWith('hagia-sophia:')).length
 const hsAssemblyCount = all.filter(isHsAssemblyNode).length
-const pierCount = all.filter((n) => String(n.id ?? '').startsWith('block_hs-pier_')).length
-const pendCount = all.filter((n) => n.type === 'hagia-sophia:pendentive').length
-const domeCount = all.filter((n) => n.type === 'hagia-sophia:dome').length
-const colCount = all.filter((n) => n.type === 'hagia-sophia:column').length
+  const pierCount = all.filter((n) => n.type === 'hagia-sophia:pier').length
+  const pendCount = all.filter((n) => n.type === 'hagia-sophia:pendentive').length
+  const domeCount = all.filter((n) => n.type === 'hagia-sophia:dome').length
+  const colCount = all.filter((n) => n.type === 'hagia-sophia:column').length
 
-console.log('HS TYPE NODES (hagia-sophia:*):', hsTypeCount)
-console.log('HS ASSEMBLY NODES (cols+piers+pend+dome):', hsAssemblyCount)
-console.log(
-  `BREAKDOWN: columns=${colCount} piers=${pierCount} pendentives=${pendCount} domes=${domeCount}`,
-)
+  console.log('HS TYPE NODES (hagia-sophia:*):', hsTypeCount)
+  console.log('HS ASSEMBLY NODES (cols+piers+pend+dome):', hsAssemblyCount)
+  console.log(
+    `BREAKDOWN: columns=${colCount} piers=${pierCount} pendentives=${pendCount} domes=${domeCount}`,
+  )
 console.log(`EDITOR URL: http://localhost:3002/editor/${sceneId}`)
 child.kill()
 process.exit(0)

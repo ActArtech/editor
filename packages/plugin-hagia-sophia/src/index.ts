@@ -3,6 +3,7 @@ import { hsColumnDefinition } from './definition'
 import { hsArchDefinition } from './kinds/hs-arch/definition'
 import { hsDomeDefinition } from './kinds/hs-dome/definition'
 import { hsPendentiveDefinition } from './kinds/hs-pendentive/definition'
+import { hsPierDefinition } from './kinds/hs-pier/definition'
 
 /**
  * Hagia Sophia ground-floor plugin — geometry-only structural kinds plus pure
@@ -16,6 +17,7 @@ export const hagiaSophiaPlugin: Plugin = {
     hsArchDefinition as unknown as AnyNodeDefinition,
     hsDomeDefinition as unknown as AnyNodeDefinition,
     hsPendentiveDefinition as unknown as AnyNodeDefinition,
+    hsPierDefinition as unknown as AnyNodeDefinition,
   ],
 }
 
@@ -37,3 +39,6 @@ export { HsDomeNode } from './kinds/hs-dome/schema'
 export { hsPendentiveDefinition } from './kinds/hs-pendentive/definition'
 export { HsPendentiveNode, HsPendentiveQuadrantSchema } from './kinds/hs-pendentive/schema'
 export type { HsPendentiveQuadrant } from './kinds/hs-pendentive/schema'
+
+export { hsPierDefinition } from './kinds/hs-pier/definition'
+export { HsPierNode } from './kinds/hs-pier/schema'

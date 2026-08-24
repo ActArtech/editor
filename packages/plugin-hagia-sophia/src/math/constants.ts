@@ -21,12 +21,55 @@ export const DOME_AXIS_CONSTANTS = {
   PENDENTIVE_RISE: 7,
   /** Main dome clear radius (m). */
   DOME_RADIUS: 15.55,
-  /**
-   * Prismatic pier footprint side (m). RESEARCH §1 — real piers ~100 m² irregular;
-   * placeholder box until Van Nice pl. 45–46 polygons land.
-   */
-  PIER_FOOTPRINT: 10,
 } as const
+
+/** Great-pier shaft height — same as arch springing (Mainstone-derived). */
+export const PIER_HEIGHT = DOME_AXIS_CONSTANTS.SPRINGING_H
+
+/**
+ * Default great-pier plan polygon (local XZ metres, CCW).
+ * RESEARCH §1 — four piers ~100 m² irregular ashlar; exact Van Nice pl. 45–46
+ * polygons unknown, so this is a 12×12 m square with two 2.5×2.2 m re-entrant
+ * niches per side (shoelace ≈ 100 m²) until survey plates land.
+ */
+export const DEFAULT_PIER_FOOTPRINT: ReadonlyArray<readonly [number, number]> = [
+  [-6, -6],
+  [-4.5, -6],
+  [-4.5, -3.8],
+  [-2, -3.8],
+  [-2, -6],
+  [2, -6],
+  [2, -3.8],
+  [4.5, -3.8],
+  [4.5, -6],
+  [6, -6],
+  [6, -4.5],
+  [3.8, -4.5],
+  [3.8, -2],
+  [6, -2],
+  [6, 2],
+  [3.8, 2],
+  [3.8, 4.5],
+  [6, 4.5],
+  [6, 6],
+  [4.5, 6],
+  [4.5, 3.8],
+  [2, 3.8],
+  [2, 6],
+  [-2, 6],
+  [-2, 3.8],
+  [-4.5, 3.8],
+  [-4.5, 6],
+  [-6, 6],
+  [-6, 4.5],
+  [-3.8, 4.5],
+  [-3.8, 2],
+  [-6, 2],
+  [-6, -2],
+  [-3.8, -2],
+  [-3.8, -4.5],
+  [-6, -4.5],
+]
 
 /** Colonnade-to-colonnade nave span. RESEARCH §1 — Van Nice/Mainstone. */
 export const NAVE_SPAN_M = 30.48

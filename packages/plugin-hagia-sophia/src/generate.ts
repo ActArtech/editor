@@ -1,4 +1,3 @@
-import { createBoxBlockTopology } from '@pascal-app/core'
 import {
   COLUMN_SPECS,
   DOME_AXIS_CONSTANTS,
@@ -91,17 +90,15 @@ const PIER_QUADRANTS = [
 const PENDENTIVE_QUADRANTS: readonly HsPendentiveQuadrant[] = ['ne', 'nw', 'se', 'sw']
 
 /**
- * Deterministic dome-axis assembly: 4 great-pier placeholder blocks, 4 pendentives,
- * 1 main dome. Plain objects sorted by id — ready for apply_patch (not Zod-parsed).
- *
- * Pier ids use `block_hs-pier_*` so BlockNode objectId('block') validation passes.
+ * Deterministic dome-axis assembly: 4 great piers, 4 pendentives, 1 main dome.
+ * Plain objects sorted by id — ready for apply_patch (not Zod-parsed).
+ * Pier footprint/height come from HsPierNode schema defaults.
  */
 export function generateDomeAxis(params?: DomeAxisParams): DomeAxisNodeSpec[] {
   const pierSquare = params?.pierSquare ?? DOME_AXIS_CONSTANTS.PIER_SQUARE
   const springingHeight = params?.springingHeight ?? DOME_AXIS_CONSTANTS.SPRINGING_H
   const domeRadius = params?.domeRadius ?? DOME_AXIS_CONSTANTS.DOME_RADIUS
   const half = pierSquare / 2
-  const footprint = DOME_AXIS_CONSTANTS.PIER_FOOTPRINT
   const domeY = springingHeight + DOME_AXIS_CONSTANTS.PENDENTIVE_RISE
 
   const nodes: DomeAxisNodeSpec[] = []
@@ -109,18 +106,13 @@ export function generateDomeAxis(params?: DomeAxisParams): DomeAxisNodeSpec[] {
   for (const q of PIER_QUADRANTS) {
     nodes.push({
       object: 'node',
-      id: `block_hs-pier_${q.key}`,
-      type: 'block',
+      id: `hs-pier_${q.key}`,
+      type: 'hagia-sophia:pier',
       name: `Great pier (${q.key.toUpperCase()})`,
       parentId: null,
       visible: true,
       metadata: {},
       position: [q.sx * half, 0, q.sz * half],
-      rotation: 0,
-      children: [],
-      topology: createBoxBlockTopology(footprint, springingHeight, footprint),
-      slots: {},
-      slotNames: { body: 'Body' },
     })
   }
 
