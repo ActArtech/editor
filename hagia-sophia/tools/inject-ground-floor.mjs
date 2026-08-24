@@ -3,20 +3,27 @@ import {
   generateDomeAxis,
   generateGalleries,
   generateGroundFloor,
+  generateVaults,
 } from 'D:/work/launchpad/pads/editor/packages/plugin-hagia-sophia/src/index.ts'
 
 const MCP_CWD = 'D:/work/launchpad/pads/editor/packages/mcp'
 
-/** CLI: --phase all|ground|dome|galleries (default ground). all = ground+dome+galleries. */
+/** CLI: --phase all|ground|dome|galleries|vaults (default ground). all includes vaults. */
 function parsePhase(argv) {
   const idx = argv.indexOf('--phase')
   if (idx < 0) return 'ground'
   const value = argv[idx + 1]
-  if (value === 'all' || value === 'ground' || value === 'dome' || value === 'galleries') {
+  if (
+    value === 'all' ||
+    value === 'ground' ||
+    value === 'dome' ||
+    value === 'galleries' ||
+    value === 'vaults'
+  ) {
     return value
   }
   throw new Error(
-    `invalid --phase ${value ?? '(missing)'} (expected all|ground|dome|galleries)`,
+    `invalid --phase ${value ?? '(missing)'} (expected all|ground|dome|galleries|vaults)`,
   )
 }
 
@@ -228,6 +235,13 @@ if (phase === 'galleries' || phase === 'all') {
   console.log('GALLERIES CREATED:', created)
 }
 
+if (phase === 'vaults' || phase === 'all') {
+  const vaults = generateVaults()
+  console.log('GENERATED VAULTS:', vaults.length)
+  const created = await applyCreateBatches(vaults, levelId, knownIds)
+  console.log('VAULTS CREATED:', created)
+}
+
 const scene2 = await callTool('get_scene', {})
 const nodes2 = sceneNodes(scene2)
 const all = Object.values(nodes2)
@@ -237,6 +251,7 @@ const pierCount = all.filter((n) => n.type === 'hagia-sophia:pier').length
 const pendCount = all.filter((n) => n.type === 'hagia-sophia:pendentive').length
 const domeCount = all.filter((n) => n.type === 'hagia-sophia:dome').length
 const colCount = all.filter((n) => n.type === 'hagia-sophia:column').length
+const archCount = all.filter((n) => n.type === 'hagia-sophia:arch').length
 const galleryCount = all.filter(
   (n) => String(n.id ?? '').startsWith('hs-gallery_') || n.variant === 'gallery_verde',
 ).length
@@ -250,7 +265,7 @@ const groundColCount = all.filter(
 console.log('HS TYPE NODES (hagia-sophia:*):', hsTypeCount)
 console.log('HS ASSEMBLY NODES (cols+piers+pend+dome+galleries):', hsAssemblyCount)
 console.log(
-  `BREAKDOWN: columns=${colCount} (ground=${groundColCount} galleries=${galleryCount}) piers=${pierCount} pendentives=${pendCount} domes=${domeCount}`,
+  `BREAKDOWN: columns=${colCount} (ground=${groundColCount} galleries=${galleryCount}) piers=${pierCount} pendentives=${pendCount} arches=${archCount} domes=${domeCount}`,
 )
 console.log(
   `TOTAL hs-* assembly: ${hsAssemblyCount} | galleries=${galleryCount} (parented to same levelId=${levelId}; single-level simplification)`,
