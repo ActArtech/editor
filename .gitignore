@@ -57,3 +57,9 @@ og-test
 .claude/launch.json
 .claude/settings.local.json
 .vscode/launch.json
+
+pr-study/
+
+# Local MCP scene store (created by dev boots / pascal-mcp)
+.pascal-data/
+
